@@ -1,0 +1,204 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+  directUrl = env("DIRECT_URL")
+}
+
+model Admin {
+  user_id  String @id @db.Uuid
+  username String @unique @db.VarChar(50)
+  nama     String @db.VarChar(100)
+  email    String @db.VarChar(150)
+  role     String @default("admin_hima") @db.VarChar(20)
+
+  @@map("admin")
+}
+
+model Profil {
+  id_profil       BigInt   @id @default(autoincrement())
+  nama_organisasi String   @db.VarChar(150)
+  deskripsi       String?
+  sejarah         String?
+  visi            String?
+  misi            String?
+  logo            String?
+  updated_at      DateTime @default(now()) @db.Timestamptz(6)
+
+  @@map("profil")
+}
+
+model Divisi {
+  id_divisi   BigInt    @id @default(autoincrement())
+  nama_divisi String    @db.VarChar(100)
+  deskripsi   String?
+  slug        String    @unique @db.VarChar(120)
+  created_at  DateTime  @default(now()) @db.Timestamptz(6)
+  anggota     Anggota[]
+  proker      Proker[]
+
+  @@map("divisi")
+}
+
+model Anggota {
+  id_anggota BigInt               @id @default(autoincrement())
+  id_divisi  BigInt?
+  nama       String               @db.VarChar(100)
+  jabatan    String?              @db.VarChar(100)
+  nim        String?              @db.VarChar(30)
+  foto       String?
+  urutan     Int                  @default(0)
+  created_at DateTime             @default(now()) @db.Timestamptz(6)
+  divisi     Divisi?              @relation(fields: [id_divisi], references: [id_divisi], onDelete: SetNull)
+  struktur   StrukturOrganisasi[]
+
+  @@index([id_divisi], map: "idx_anggota_divisi")
+  @@index([urutan, id_anggota], map: "idx_anggota_urutan")
+  @@map("anggota")
+}
+
+model Proker {
+  id_proker       BigInt    @id @default(autoincrement())
+  id_divisi       BigInt
+  nama_proker     String    @db.VarChar(150)
+  deskripsi       String?
+  tanggal_mulai   DateTime? @db.Date
+  tanggal_selesai DateTime? @db.Date
+  status          String    @default("rencana") @db.VarChar(20)
+  divisi          Divisi    @relation(fields: [id_divisi], references: [id_divisi], onDelete: Cascade)
+
+  @@index([id_divisi], map: "idx_proker_divisi")
+  @@map("proker")
+}
+
+model Berita {
+  id_berita     BigInt    @id @default(autoincrement())
+  judul         String    @db.VarChar(200)
+  slug          String    @unique @db.VarChar(220)
+  isi           String
+  gambar_sampul String?
+  tanggal       DateTime? @db.Date
+  status        String    @default("draf") @db.VarChar(10)
+  created_by    String?   @db.Uuid
+  created_at    DateTime  @default(now()) @db.Timestamptz(6)
+
+  @@index([status], map: "idx_berita_status")
+  @@map("berita")
+}
+
+model Event {
+  id_event         BigInt    @id @default(autoincrement())
+  judul            String    @db.VarChar(200)
+  slug             String    @unique @db.VarChar(220)
+  deskripsi        String?
+  gambar_sampul    String?
+  lokasi           String?   @db.VarChar(200)
+  waktu_mulai      DateTime  @db.Timestamptz(6)
+  waktu_selesai    DateTime? @db.Timestamptz(6)
+  link_pendaftaran String?   @db.VarChar(500)
+  status           String    @default("draf") @db.VarChar(10)
+  created_by       String?   @db.Uuid
+  created_at       DateTime  @default(now()) @db.Timestamptz(6)
+
+  @@index([status, waktu_mulai], map: "idx_event_status_waktu")
+  @@map("event")
+}
+
+model Galeri {
+  id_galeri        BigInt    @id @default(autoincrement())
+  judul            String    @db.VarChar(150)
+  deskripsi        String?
+  gambar           String
+  teks_alt         String?   @db.VarChar(300)
+  tanggal_kegiatan DateTime? @db.Date
+  created_by       String?   @db.Uuid
+  created_at       DateTime  @default(now()) @db.Timestamptz(6)
+
+  @@map("galeri")
+}
+
+model Prestasi {
+  id_prestasi   BigInt    @id @default(autoincrement())
+  nama_prestasi String    @db.VarChar(200)
+  tingkat       String?   @db.VarChar(50)
+  penyelenggara String?   @db.VarChar(150)
+  tanggal       DateTime? @db.Date
+  deskripsi     String?
+  foto          String?
+  status        String    @default("terbit") @db.VarChar(10)
+  created_at    DateTime  @default(now()) @db.Timestamptz(6)
+
+  @@map("prestasi")
+}
+
+model StrukturOrganisasi {
+  id_struktur BigInt  @id @default(autoincrement())
+  id_anggota  BigInt
+  jabatan     String  @db.VarChar(100)
+  urutan      Int     @default(0)
+  periode     String  @db.VarChar(20)
+  anggota     Anggota @relation(fields: [id_anggota], references: [id_anggota], onDelete: Cascade)
+
+  @@index([periode, urutan], map: "idx_struktur_periode")
+  @@map("struktur_organisasi")
+}
+
+model Aspirasi {
+  id_aspirasi BigInt   @id @default(autoincrement())
+  nama        String?  @db.VarChar(100)
+  kontak      String?  @db.VarChar(100)
+  kategori    String   @db.VarChar(50)
+  pesan       String
+  status      String   @default("Baru") @db.VarChar(10)
+  created_at  DateTime @default(now()) @db.Timestamptz(6)
+  updated_at  DateTime @default(now()) @db.Timestamptz(6)
+
+  @@index([status], map: "idx_aspirasi_status")
+  @@map("aspirasi")
+}
+
+model TokrafKategori {
+  id_kategori   BigInt         @id @default(autoincrement())
+  nama_kategori String         @db.VarChar(100)
+  slug          String         @unique @db.VarChar(120)
+  urutan        Int            @default(0)
+  created_at    DateTime       @default(now()) @db.Timestamptz(6)
+  produk        TokrafProduk[]
+
+  @@index([urutan], map: "idx_tokraf_kategori_urutan")
+  @@map("tokraf_kategori")
+}
+
+model TokrafProduk {
+  id_produk        BigInt          @id @default(autoincrement())
+  id_kategori      BigInt?
+  nama_produk      String          @db.VarChar(150)
+  slug             String          @unique @db.VarChar(180)
+  deskripsi        String?
+  foto             String?
+  harga_dasar      Decimal         @db.Decimal(12, 2)
+  varian           Json            @default("[]")
+  harga_berjenjang Json            @default("[]")
+  aktif            Boolean         @default(true)
+  created_at       DateTime        @default(now()) @db.Timestamptz(6)
+  updated_at       DateTime        @default(now()) @db.Timestamptz(6)
+  kategori         TokrafKategori? @relation(fields: [id_kategori], references: [id_kategori], onDelete: SetNull)
+
+  @@index([id_kategori], map: "idx_tokraf_produk_kategori")
+  @@index([aktif], map: "idx_tokraf_produk_aktif")
+  @@map("tokraf_produk")
+}
+
+model TokrafProfilToko {
+  id             Int      @id @default(1) @db.SmallInt
+  nama_toko      String   @db.VarChar(150)
+  nomor_whatsapp String   @db.VarChar(16)
+  deskripsi      String?
+  kontak         String?  @db.VarChar(500)
+  updated_at     DateTime @default(now()) @db.Timestamptz(6)
+
+  @@map("tokraf_profil_toko")
+}
