@@ -1,6 +1,6 @@
-const supabase = require('../config/supabase');
 const prisma = require('../config/prisma');
 const { errorResponse } = require('../utils/response');
+const { verifyAdminToken } = require('../utils/admin-token');
 
 const UNAUTHORIZED_MESSAGE = 'Belum login atau token tidak valid';
 
@@ -18,22 +18,13 @@ async function authenticateRequest(req) {
     return { user: null, invalidToken: true };
   }
 
-  const { data, error } = await supabase.auth.getUser(token);
-
-  if (error) {
-    if (error.status >= 400 && error.status < 500) {
-      return { user: null, invalidToken: true };
-    }
-
-    throw error;
-  }
-
-  if (!data.user) {
+  const userId = verifyAdminToken(token);
+  if (!userId) {
     return { user: null, invalidToken: true };
   }
 
   const admin = await prisma.admin.findUnique({
-    where: { user_id: data.user.id },
+    where: { user_id: userId },
     select: { user_id: true, username: true, nama: true, role: true },
   });
 

@@ -1,6 +1,6 @@
 # Local environment and secrets
 .env*
-!.env.example
+.env.example
 
 # Dependencies and generated output
 node_modules/
@@ -22,8 +22,10 @@ lerna-debug.log*
 *.pid
 *.pid.lock
 
-# Local documentation excluded by project convention
-/docs/
+# Local documentation excluded by project convention, except the Swagger spec
+/docs/*
+!/docs/
+!/docs/himatika_openapi.yaml
 
 # Operating system and editor files
 .DS_Store

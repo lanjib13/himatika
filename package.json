@@ -12,7 +12,8 @@
     "db:generate": "prisma generate",
     "db:migrate:dev": "prisma migrate dev",
     "db:migrate:deploy": "prisma migrate deploy",
-    "db:migrate:status": "prisma migrate status"
+    "db:migrate:status": "prisma migrate status",
+    "admin:provision": "node scripts/provision-admins.js"
   },
   "keywords": [],
   "author": "",

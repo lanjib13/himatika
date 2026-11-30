@@ -1,34 +1,19 @@
 require('dotenv').config();
 
 const express = require('express');
-const { createClient } = require('@supabase/supabase-js');
 const prisma = require('../config/prisma');
 const auth = require('../middlewares/auth');
 const { loginRateLimit } = require('../middlewares/rateLimit');
 const { successResponse, errorResponse } = require('../utils/response');
+const { verifyPassword } = require('../utils/admin-password');
+const { createAdminToken } = require('../utils/admin-token');
 
 const router = express.Router();
-const INVALID_CREDENTIALS_MESSAGE = 'Email atau kata sandi salah';
-const supabaseUrl = process.env.SUPABASE_URL;
-const supabaseAnonKey = process.env.SUPABASE_ANON_KEY;
-
-if (!supabaseUrl || !supabaseAnonKey) {
-  throw new Error('SUPABASE_URL dan SUPABASE_ANON_KEY wajib diatur');
-}
-
-const supabaseAuth = createClient(supabaseUrl, supabaseAnonKey, {
-  auth: {
-    autoRefreshToken: false,
-    persistSession: false,
-  },
-});
+const INVALID_CREDENTIALS_MESSAGE = 'Username/email atau kata sandi salah';
 
 function logLoginFailure(reason) {
   if (process.env.NODE_ENV !== 'production') {
     console.error(`Login gagal: ${reason}`);
-    console.error(
-      `SUPABASE_URL terbaca: ${Boolean(supabaseUrl)}, SUPABASE_ANON_KEY terbaca: ${Boolean(supabaseAnonKey)}`,
-    );
   }
 }
 
@@ -50,11 +35,25 @@ async function login(req, res, next) {
     const admin = typeof email === 'string'
       ? await prisma.admin.findFirst({
           where: { email: { equals: normalizedIdentity, mode: 'insensitive' } },
-          select: { user_id: true, username: true, nama: true, email: true, role: true },
+          select: {
+            user_id: true,
+            username: true,
+            nama: true,
+            email: true,
+            role: true,
+            password_hash: true,
+          },
         })
       : await prisma.admin.findUnique({
           where: { username: normalizedIdentity },
-          select: { user_id: true, username: true, nama: true, email: true, role: true },
+          select: {
+            user_id: true,
+            username: true,
+            nama: true,
+            email: true,
+            role: true,
+            password_hash: true,
+          },
         });
 
     if (!admin) {
@@ -62,23 +61,18 @@ async function login(req, res, next) {
       return errorResponse(res, 401, INVALID_CREDENTIALS_MESSAGE);
     }
 
-    const { data, error } = await supabaseAuth.auth.signInWithPassword({
-      email: admin.email,
-      password,
-    });
-
-    if (error) {
-      logLoginFailure('autentikasi Supabase gagal');
+    if (!admin.password_hash) {
+      logLoginFailure('password admin belum disetel');
       return errorResponse(res, 401, INVALID_CREDENTIALS_MESSAGE);
     }
 
-    if (!data.session || !data.session.access_token) {
-      logLoginFailure('sesi autentikasi tidak tersedia');
+    if (!(await verifyPassword(password, admin.password_hash))) {
+      logLoginFailure('kata sandi admin tidak valid');
       return errorResponse(res, 401, INVALID_CREDENTIALS_MESSAGE);
     }
 
     return successResponse(res, 'Login berhasil', {
-      access_token: data.session.access_token,
+      access_token: createAdminToken(admin.user_id),
       token_type: 'Bearer',
       admin: {
         user_id: admin.user_id,

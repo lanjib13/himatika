@@ -9,11 +9,12 @@ datasource db {
 }
 
 model Admin {
-  user_id  String @id @db.Uuid
-  username String @unique @db.VarChar(50)
-  nama     String @db.VarChar(100)
-  email    String @db.VarChar(150)
-  role     String @default("admin_hima") @db.VarChar(20)
+  user_id       String  @id @db.Uuid
+  username      String  @unique @db.VarChar(50)
+  nama          String  @db.VarChar(100)
+  email         String  @db.VarChar(150)
+  role          String  @default("admin_hima") @db.VarChar(20)
+  password_hash String? @db.Text
 
   @@map("admin")
 }

@@ -229,14 +229,7 @@ alter table tokraf_produk       enable row level security;
 alter table tokraf_profil_toko  enable row level security;
 
 -- =========================================================
--- MEMBUAT AKUN ADMIN (manual, sekali saja)
--- 1. Supabase → Authentication → Users → Add user
---    - Email : bebas, mis. admin@himatika.local (tidak perlu email asli)
---    - Password : kuat
---    - Centang "Auto Confirm User"
--- 2. Salin UUID user tersebut, lalu jalankan:
---
--- insert into admin (user_id, username, nama, email, role)
--- values ('UUID-USER-DI-SINI', 'admin', 'Admin HIMATIKA', 'admin@himatika.local', 'admin_hima');
--- Untuk Admin Ekraf, tambahkan kolom role dan gunakan nilai 'admin_ekraf'.
+-- Tautkan user yang sudah ada di Supabase Auth dan simpan hash password dari
+-- backend/.env dengan menjalankan dari folder backend:
+-- npm run admin:provision -- <EMAIL_HIMA> <EMAIL_TOKRAF>
 -- =========================================================
