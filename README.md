@@ -1,4 +1,4 @@
-```
+
 
 # HIMATIKA API
 
@@ -120,4 +120,4 @@ yang sama. Pengaturan tersebut tidak diaktifkan untuk penggunaan lokal.
 �
 �
 
-```
+
