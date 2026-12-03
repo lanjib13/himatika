@@ -14,6 +14,21 @@ const {
   successResponse,
 } = require('../utils/response');
 
+// Urutan tampil ditentukan otomatis dari hierarki jabatan (bukan input manual).
+function rankJabatan(jabatan) {
+  const j = (jabatan || '').trim().toLowerCase();
+  if (j === 'ketua') return 1;
+  if (j === 'wakil ketua') return 2;
+  if (j === 'sekretaris i') return 3;
+  if (j === 'sekretaris ii') return 4;
+  if (j === 'bendahara i') return 5;
+  if (j === 'bendahara ii') return 6;
+  if (j === 'bendahara iii') return 7;
+  if (j.includes('pembimbing')) return 8;
+  if (j.includes('koordinator')) return 9;
+  return 10;
+}
+
 const router = express.Router();
 const paramsSchema = z.object({ id: coercedPositiveInteger });
 const querySchema = z.object({
@@ -22,7 +37,7 @@ const querySchema = z.object({
   }).optional(),
 });
 const memberSelection = {
-  anggota: { select: { nama: true, foto: true } },
+  anggota: { select: { nama: true, nim: true, foto: true } },
 };
 
 router.get('/', validateQuery(querySchema), async (req, res, next) => {
@@ -52,9 +67,14 @@ router.post(
   validateBody(bodySchemas.struktur),
   async (req, res, next) => {
     try {
-      const { id_anggota, jabatan, urutan, periode } = req.validatedBody;
+      const { id_anggota, jabatan, periode } = req.validatedBody;
       const data = await prisma.strukturOrganisasi.create({
-        data: { id_anggota: BigInt(id_anggota), jabatan, urutan, periode },
+        data: {
+          id_anggota: BigInt(id_anggota),
+          jabatan,
+          periode,
+          urutan: rankJabatan(jabatan),
+        },
         include: memberSelection,
       });
 
@@ -78,10 +98,15 @@ router.put(
   validateBody(bodySchemas.struktur),
   async (req, res, next) => {
     try {
-      const { id_anggota, jabatan, urutan, periode } = req.validatedBody;
+      const { id_anggota, jabatan, periode } = req.validatedBody;
       const data = await prisma.strukturOrganisasi.update({
         where: { id_struktur: BigInt(req.validatedParams.id) },
-        data: { id_anggota: BigInt(id_anggota), jabatan, urutan, periode },
+        data: {
+          id_anggota: BigInt(id_anggota),
+          jabatan,
+          periode,
+          urutan: rankJabatan(jabatan),
+        },
         include: memberSelection,
       });
 

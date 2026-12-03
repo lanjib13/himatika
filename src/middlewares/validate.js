@@ -107,7 +107,7 @@ const bodySchemas = {
     slug: requiredString('slug', 120),
   }),
   anggota: bodySchema({
-    id_divisi: positiveInteger.nullable().optional(),
+    id_divisi: requiredInteger('id_divisi'),
     nama: requiredString('nama', 100),
     jabatan: optionalString('jabatan', 100),
     nim: optionalString('nim', 30),
@@ -136,6 +136,17 @@ const bodySchemas = {
     gambar: requiredString('gambar'),
     teks_alt: optionalString('teks_alt', 300),
     tanggal_kegiatan: dateString('tanggal_kegiatan').nullable().optional(),
+  }),
+  hero: bodySchema({
+    judul: requiredString('judul', 150),
+    deskripsi_singkat: optionalString('deskripsi_singkat', 300),
+    gambar: requiredString('gambar'),
+    urutan: z
+      .number({ error: 'urutan harus berupa bilangan bulat' })
+      .int({ error: 'urutan harus berupa bilangan bulat' })
+      .safe({ error: 'urutan di luar batas yang didukung' })
+      .default(0),
+    aktif: z.boolean({ error: 'aktif harus berupa boolean' }).default(true),
   }),
   prestasi: bodySchema({
     nama_prestasi: requiredString('nama_prestasi', 200),
@@ -210,7 +221,7 @@ const bodySchemas = {
     },
   ),
   tokrafKategori: bodySchema({
-    nama_kategori: requiredString('nama_kategori', 100),
+    nama: requiredString('nama', 100),
     slug: requiredString('slug', 120),
     urutan: z
       .number({ error: 'urutan harus berupa bilangan bulat' })
@@ -220,48 +231,87 @@ const bodySchemas = {
   }),
   tokrafProduk: bodySchema({
     id_kategori: positiveInteger.nullable().optional(),
-    nama_produk: requiredString('nama_produk', 150),
+    nama: requiredString('nama', 150),
     slug: requiredString('slug', 180),
     deskripsi: optionalString('deskripsi'),
     foto: optionalString('foto'),
-    harga_dasar: nonnegativePrice('harga_dasar'),
-    varian: z
+    status: z
+      .enum(['draf', 'terbit'], {
+        error: 'status harus salah satu dari: draf, terbit',
+      })
+      .default('draf'),
+    variants: z
       .array(
         z.object({
-          nama: requiredString('nama varian', 100),
-          opsi: z
-            .array(requiredString('opsi varian', 100))
+          name: requiredString('name varian', 100),
+          required: z.boolean().default(true),
+          options: z
+            .array(
+              z.object({
+                value: requiredString('value opsi varian', 100),
+                label: requiredString('label opsi varian', 100),
+                price_adjustment: z
+                  .number({ error: 'price_adjustment harus berupa angka' })
+                  .finite({ error: 'price_adjustment harus berupa angka valid' })
+                  .default(0),
+              }),
+            )
             .min(1, { error: 'Setiap varian harus memiliki minimal satu opsi' }),
         }),
       )
       .refine(
         (variants) =>
-          new Set(variants.map((variant) => variant.nama)).size === variants.length,
-        { error: 'nama varian tidak boleh duplikat' },
+          new Set(variants.map((variant) => variant.name)).size === variants.length,
+        { error: 'name varian tidak boleh duplikat' },
+      )
+      .refine(
+        (variants) =>
+          variants.every(
+            (variant) =>
+              new Set(variant.options.map((option) => option.value)).size ===
+              variant.options.length,
+          ),
+        { error: 'value opsi dalam satu varian tidak boleh duplikat' },
       )
       .default([]),
-    harga_berjenjang: z
+    price_tiers: z
       .array(
         z.object({
-          minimum_jumlah: positiveInteger,
-          harga_satuan: nonnegativePrice('harga_satuan'),
+          min_quantity: positiveInteger,
+          max_quantity: positiveInteger.nullable().optional(),
+          unit_price: nonnegativePrice('unit_price'),
         }),
       )
       .refine(
-        (tiers) =>
-          new Set(tiers.map((tier) => tier.minimum_jumlah)).size === tiers.length,
-        { error: 'minimum_jumlah tidak boleh duplikat' },
+        (tiers) => {
+          if (tiers.length === 0) return true;
+          const sorted = [...tiers].sort(
+            (left, right) => left.min_quantity - right.min_quantity,
+          );
+          if (sorted[sorted.length - 1].max_quantity !== null) return false;
+          for (let index = 0; index < sorted.length - 1; index += 1) {
+            const current = sorted[index];
+            const next = sorted[index + 1];
+            if (current.max_quantity === null || current.max_quantity + 1 !== next.min_quantity) {
+              return false;
+            }
+          }
+          return true;
+        },
+        {
+          error:
+            'Rentang harga harus berurutan (mulai dari jumlah 1, tanpa celah) dan baris terakhir harus menggunakan max_quantity: null',
+        },
       )
       .default([]),
-    aktif: z.boolean({ error: 'aktif harus berupa boolean' }).default(true),
   }),
   tokrafProfilToko: bodySchema({
     nama_toko: requiredString('nama_toko', 150),
-    nomor_whatsapp: z
-      .string({ error: 'nomor_whatsapp harus berupa teks' })
+    whatsapp_number: z
+      .string({ error: 'whatsapp_number harus berupa teks' })
       .trim()
       .regex(/^\+?[1-9]\d{7,14}$/, {
-        error: 'nomor_whatsapp harus menggunakan format internasional, contoh 6281234567890',
+        error: 'whatsapp_number harus menggunakan format internasional, contoh 6281234567890',
       }),
     deskripsi: optionalString('deskripsi'),
     kontak: optionalString('kontak', 500),

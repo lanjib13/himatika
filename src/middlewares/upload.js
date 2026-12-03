@@ -7,6 +7,7 @@ const ALLOWED_FOLDERS = new Set([
   'berita',
   'event',
   'galeri',
+  'hero',
   'prestasi',
   'tokraf',
 ]);

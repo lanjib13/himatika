@@ -13,6 +13,8 @@
     "db:migrate:dev": "prisma migrate dev",
     "db:migrate:deploy": "prisma migrate deploy",
     "db:migrate:status": "prisma migrate status",
+    "db:seed": "node scripts/seed.js",
+    "db:migrate:images": "node scripts/migrate-base64-images.js",
     "admin:provision": "node scripts/provision-admins.js"
   },
   "keywords": [],

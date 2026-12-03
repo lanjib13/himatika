@@ -2,7 +2,7 @@ require('dotenv').config();
 
 const { createHmac, timingSafeEqual } = require('node:crypto');
 
-const TOKEN_TTL_SECONDS = 60 * 60;
+const TOKEN_TTL_SECONDS = 8 * 60 * 60;
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 function getSecret() {

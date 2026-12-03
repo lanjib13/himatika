@@ -121,6 +121,20 @@ model Galeri {
   @@map("galeri")
 }
 
+model HeroSlide {
+  id_hero_slide       BigInt   @id @default(autoincrement())
+  judul               String   @db.VarChar(150)
+  deskripsi_singkat   String?  @db.VarChar(300)
+  gambar               String
+  urutan              Int      @default(0)
+  aktif               Boolean  @default(true)
+  created_at          DateTime @default(now()) @db.Timestamptz(6)
+  updated_at          DateTime @default(now()) @db.Timestamptz(6)
+
+  @@index([urutan], map: "idx_hero_slide_urutan")
+  @@map("hero_slide")
+}
+
 model Prestasi {
   id_prestasi   BigInt    @id @default(autoincrement())
   nama_prestasi String    @db.VarChar(200)
